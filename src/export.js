@@ -1,0 +1,1 @@
+import { toBlob } from 'html-to-image';
