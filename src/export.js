@@ -1,13 +1,17 @@
 import { toBlob } from 'html-to-image';
 
-export async function exportScroll(el, { pixelRatio = 2, backgroundColor = '#ffffff' } = {}) {
+const NATIVE_WIDTH = 1080; // scroll.png width
+
+export async function exportScroll(el, { backgroundColor = '#1b1713', width = NATIVE_WIDTH } = {}) {
     await document.fonts.ready;
-    return toBlob(el, {
-        pixelRatio,
+    const blob = await toBlob(el, {
+        pixelRatio: width / el.offsetWidth,
         backgroundColor,
         cacheBust: true,
         filter: (node) => !node.classList?.contains('no-export'),
     });
+    if (!blob) throw new Error('Export failed');
+    return blob;
 }
 
 export function downloadBlob(blob, name = 'signature.png') {

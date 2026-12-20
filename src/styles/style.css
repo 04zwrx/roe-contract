@@ -1,11 +1,24 @@
-* {
-    box-sizing: border-box;
+:root {
+    --bg: #1b1713;
+
+    /* Writable area, as a % of scroll.png (1080x1798): the parchment body only,
+       inside the ink border and above the bottom curl. */
+    --write-left: 11.6%;
+    --write-top: 2.2%;
+    --write-width: 76.9%;
+    --write-height: 88.4%;
+
+    /* Nib tip of quill.png (449x755) as a % of the image */
+    --nib-x: 4.9%;
+    --nib-y: 99.5%;
 }
+
+* { box-sizing: border-box; }
 
 body {
     margin: 0;
     min-height: 100vh;
-    background: #1b1713;
+    background: var(--bg);
 }
 
 #app {
@@ -17,6 +30,7 @@ body {
     padding: 1rem;
 }
 
+/* Largest scroll that fits the viewport without page scrolling */
 #scroll {
     position: relative;
     width: min(100%, calc((100dvh - 2rem) * 1080 / 1798));
@@ -24,61 +38,77 @@ body {
     background: url('/assets/scroll.png') center / 100% 100% no-repeat;
 }
 
+/* The canvas IS the writable area, so ink can't land outside the parchment */
 #signature-canvas {
     position: absolute;
-    left: 11%;
-    top: 78.5%;
-    width: 78%;
-    height: 14.3%;
+    left: var(--write-left);
+    top: var(--write-top);
+    width: var(--write-width);
+    height: var(--write-height);
     touch-action: none;
 }
 
-#ink {
+/* Tools (bottom right) */
+#tools {
     position: fixed;
     right: 1.25rem;
     bottom: 1.25rem;
     z-index: 20;
+    display: flex;
+    align-items: flex-end;
+    gap: .75rem;
+}
+
+.btn {
+    padding: .6rem 1.2rem;
+    font: 600 .95rem Georgia, 'Times New Roman', serif;
+    color: #2b1d0e;
+    background: #e3cda3;
+    border: 2px solid #3a2a17;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: transform .15s ease, background .15s ease;
+}
+.btn:hover:not(:disabled) { background: #f0dcb4; transform: translateY(-1px); }
+.btn:disabled { opacity: .4; cursor: not-allowed; }
+
+#ink {
     width: 100px;
     padding: 0;
     border: 0;
     background: none;
     cursor: pointer;
-    filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.5));
-    transition: transform 0.15s ease, filter 0.15s ease;
+    filter: drop-shadow(0 4px 8px rgba(0, 0, 0, .5));
+    transition: transform .15s ease, filter .15s ease;
 }
-#ink img {
-    display: block;
-    width: 100%;
-    height: auto;
-    pointer-events: none;
-    user-select: none;
-}
+#ink img { display: block; width: 100%; height: auto; pointer-events: none; user-select: none; }
 #ink:hover { transform: scale(1.06); }
-#ink:active { transform: scale(0.96); }
-#ink.active {
-    filter: drop-shadow(0 0 10px rgba(255, 214, 120, 0.9));
-}
+#ink:active { transform: scale(.96); }
+#ink.active { filter: drop-shadow(0 0 10px rgba(255, 214, 120, .9)); }
 
+/* Quill cursor: follows the pointer with the nib on the hotspot */
 #quill-cursor {
     position: fixed;
     left: 0;
     top: 0;
     z-index: 30;
-    height: 250px;
+    height: clamp(160px, 28vh, 250px);
     width: auto;
     display: none;
     pointer-events: none;
     user-select: none;
-    transform: translate(-1000px, -1000px);
+    will-change: transform;
+    transform:
+        translate3d(calc(var(--x, -1000) * 1px), calc(var(--y, -1000) * 1px), 0)
+        translate(calc(var(--nib-x) * -1), calc(var(--nib-y) * -1));
 }
 
 body.writing,
-body.writing * {
-    cursor: none;
-}
-body.writing #ink {
-    cursor: pointer;
-}
-body.writing #quill-cursor.visible {
-    display: block;
+body.writing * { cursor: none; }
+body.writing button:not(:disabled) { cursor: pointer; }
+body.writing #quill-cursor.visible { display: block; }
+
+@media (max-width: 600px) {
+    #ink { width: 72px; }
+    .btn { padding: .5rem .9rem; }
 }
