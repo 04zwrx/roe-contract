@@ -104,8 +104,24 @@ clearBtn.addEventListener('click', () => {
 downloadBtn.addEventListener('click', async () => {
     if (sig.isEmpty()) return;
     vibrate(10);
-    const backgroundColor = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
-    downloadBlob(await exportScroll(scroll, { backgroundColor }));
+    const originalText = downloadBtn.textContent;
+    try {
+        downloadBtn.disabled = true;
+        downloadBtn.textContent = 'Saving...';
+        const backgroundColor = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
+        const blob = await exportScroll(scroll, { backgroundColor });
+        await downloadBlob(blob, 'roe-contract.png');
+        downloadBtn.textContent = 'Saved!';
+        vibrate([10, 40, 10]);
+    } catch (err) {
+        console.error('Failed to download', err);
+        downloadBtn.textContent = 'Failed';
+    } finally {
+        setTimeout(() => {
+            downloadBtn.textContent = originalText;
+            syncButtons();
+        }, 1500);
+    }
 });
 
 // Keyboard shortcuts
