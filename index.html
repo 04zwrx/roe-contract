@@ -13,13 +13,17 @@
         <canvas id="signature-canvas"></canvas>
       </div>
 
+      <!-- Clear / Download: stacked, bottom left -->
       <div id="tools" class="no-export">
         <button id="clear" class="btn" type="button" disabled>Clear</button>
         <button id="download" class="btn" type="button" disabled>Download</button>
-        <button id="ink" type="button" aria-label="Sign the scroll" aria-pressed="false">
-          <img src="/assets/ink.png" alt="" draggable="false" />
-        </button>
       </div>
+
+      <!-- Inkwell, bottom right: quill in the well = at rest, empty well = quill picked up -->
+      <button id="ink" class="no-export" type="button" aria-label="Pick up the quill" aria-pressed="false">
+        <img class="ink-full" src="/assets/ink_withquill.png" alt="" draggable="false" />
+        <img class="ink-empty" src="/assets/ink_noquill.png" alt="" draggable="false" />
+      </button>
     </div>
 
     <img id="quill-cursor" src="/assets/quill.png" alt="" aria-hidden="true" draggable="false" />
