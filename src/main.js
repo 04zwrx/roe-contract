@@ -17,6 +17,12 @@ const syncButtons = () => {
 };
 sig.onChange(syncButtons);
 
+function placeQuill(e) {
+    // Individual `translate` property: moves the quill without re-computing its CSS each time
+    quill.style.translate = `${e.clientX}px ${e.clientY}px`;
+    quill.classList.add('visible');
+}
+
 function setWriting(on) {
     body.classList.toggle('writing', on);
     ink.classList.toggle('active', on);
@@ -25,15 +31,18 @@ function setWriting(on) {
     if (!on) quill.classList.remove('visible');
 }
 
-ink.addEventListener('click', () => setWriting(!body.classList.contains('writing')));
+ink.addEventListener('click', (e) => {
+    const on = !body.classList.contains('writing');
+    setWriting(on);
+    // Show the quill right where the pointer is, without waiting for the next mouse move
+    if (on && e.pointerType !== 'touch' && (e.clientX || e.clientY)) placeQuill(e);
+});
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') setWriting(false); });
 
 // Quill cursor
 document.addEventListener('pointermove', (e) => {
     if (!body.classList.contains('writing') || e.pointerType === 'touch') return;
-    quill.style.setProperty('--x', e.clientX);
-    quill.style.setProperty('--y', e.clientY);
-    quill.classList.toggle('visible', !e.target.closest('button'));
+    placeQuill(e); // stays visible everywhere, including over the buttons and the inkwell
 });
 document.documentElement.addEventListener('mouseleave', () => quill.classList.remove('visible'));
 
