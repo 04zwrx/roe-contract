@@ -1,12 +1,19 @@
 :root {
     --bg: #1b1713;
 
+    /* Scroll width: largest that fits the viewport without page scrolling */
+    --scroll-w: min(100vw - 2rem, (100dvh - 2rem) * 1080 / 1798);
+
+    /* Inkwell button size: change the 22vh and 210px values to resize it.
+       (It also shrinks on its own if there's not enough room beside the scroll.) */
+    --ink-w: clamp(96px, min(22vh, 50vw - var(--scroll-w) / 2 - 1.25rem), 210px);
+
     /* Writable area, as a % of scroll.png (1080x1798): the parchment body only,
        inside the ink border and above the bottom curl. */
     --write-left: 11.6%;
     --write-top: 2.2%;
     --write-width: 76.9%;
-    --write-height: 88.4%;
+    --write-height: 92%;
 
     /* Nib tip of quill.png (449x755) as a % of the image */
     --nib-x: 4.9%;
@@ -33,7 +40,7 @@ body {
 /* Largest scroll that fits the viewport without page scrolling */
 #scroll {
     position: relative;
-    width: min(100%, calc((100dvh - 2rem) * 1080 / 1798));
+    width: var(--scroll-w);
     aspect-ratio: 1080 / 1798;
     background: url('/assets/scroll.png') center / 100% 100% no-repeat;
 }
@@ -48,14 +55,15 @@ body {
     touch-action: none;
 }
 
-/* Tools (bottom right) */
+/* Clear / Download (bottom left, stacked) */
 #tools {
     position: fixed;
-    right: 1.25rem;
+    left: 1.25rem;
     bottom: 1.25rem;
     z-index: 20;
     display: flex;
-    align-items: flex-end;
+    flex-direction: column;
+    align-items: stretch;
     gap: .75rem;
 }
 
@@ -72,19 +80,29 @@ body {
 .btn:hover:not(:disabled) { background: #f0dcb4; transform: translateY(-1px); }
 .btn:disabled { opacity: .4; cursor: not-allowed; }
 
+/* Inkwell (bottom right) */
 #ink {
-    width: 100px;
+    position: fixed;
+    /* Sits just right of the scroll's bottom-right corner; never closer than 1rem to the window edge */
+    right: max(1rem, calc(50vw - var(--scroll-w) / 2 - var(--ink-w) - .25rem));
+    bottom: 1rem;
+    z-index: 20;
+    width: var(--ink-w);
     padding: 0;
     border: 0;
     background: none;
     cursor: pointer;
     filter: drop-shadow(0 4px 8px rgba(0, 0, 0, .5));
-    transition: transform .15s ease, filter .15s ease;
+    transition: transform .15s ease;
 }
 #ink img { display: block; width: 100%; height: auto; pointer-events: none; user-select: none; }
-#ink:hover { transform: scale(1.06); }
-#ink:active { transform: scale(.96); }
-#ink.active { filter: drop-shadow(0 0 10px rgba(255, 214, 120, .9)); }
+#ink:hover { transform: translateY(-10px); }
+#ink:active { transform: translateY(-4px); }
+
+/* Swap the image instead of glowing: both are in the DOM so there's no load flicker */
+#ink .ink-empty { display: none; }
+#ink.active .ink-full { display: none; }
+#ink.active .ink-empty { display: block; }
 
 /* Quill cursor: follows the pointer with the nib on the hotspot */
 #quill-cursor {
@@ -97,18 +115,16 @@ body {
     display: none;
     pointer-events: none;
     user-select: none;
-    will-change: transform;
-    transform:
-        translate3d(calc(var(--x, -1000) * 1px), calc(var(--y, -1000) * 1px), 0)
-        translate(calc(var(--nib-x) * -1), calc(var(--nib-y) * -1));
+    will-change: translate;
+    translate: -1000px -1000px; /* set from main.js: the pointer position */
+    transform: translate(calc(var(--nib-x) * -1), calc(var(--nib-y) * -1)); /* puts the nib on the pointer */
 }
 
 body.writing,
-body.writing * { cursor: none; }
-body.writing button:not(:disabled) { cursor: pointer; }
+body.writing :is(*, #ink) { cursor: none; } /* :is(#ink) so the id's own pointer cursor can't win */
 body.writing #quill-cursor.visible { display: block; }
 
 @media (max-width: 600px) {
-    #ink { width: 72px; }
+    :root { --ink-w: 96px; }
     .btn { padding: .5rem .9rem; }
 }
