@@ -26,6 +26,9 @@ export function initSignature(canvas, opts = {}) {
     let rect = null;
     let raf = 0;
     const listeners = new Set();
+    const activeTouches = new Set();
+    let isMultiTouch = false;
+    let capturedPointerId = null;
 
     // Look of the ink: tweak these
     const look = {
@@ -131,8 +134,58 @@ export function initSignature(canvas, opts = {}) {
         return true;
     };
 
+    const cancelLive = () => {
+        if (live) {
+            live = null;
+            frame();
+        }
+        if (capturedPointerId !== null) {
+            try {
+                if (canvas.hasPointerCapture(capturedPointerId)) {
+                    canvas.releasePointerCapture(capturedPointerId);
+                }
+            } catch {}
+            capturedPointerId = null;
+        }
+    };
+
+    // Global touch listeners to detect multi-finger zoom anywhere on screen
+    const handleTouchStart = (e) => {
+        if (e.touches && e.touches.length >= 2) {
+            isMultiTouch = true;
+            cancelLive();
+        }
+    };
+
+    const handleTouchEnd = (e) => {
+        if (!e.touches || e.touches.length < 2) {
+            isMultiTouch = false;
+            if (!e.touches || e.touches.length === 0) {
+                activeTouches.clear();
+            }
+        }
+    };
+
+    window.addEventListener('touchstart', handleTouchStart, { passive: true });
+    window.addEventListener('touchmove', (e) => {
+        if (e.touches && e.touches.length >= 2) {
+            isMultiTouch = true;
+            cancelLive();
+        }
+    }, { passive: true });
+    window.addEventListener('touchend', handleTouchEnd, { passive: true });
+    window.addEventListener('touchcancel', handleTouchEnd, { passive: true });
+
     canvas.addEventListener('pointerdown', (e) => {
-        if (!e.isPrimary || e.button !== 0) return;
+        if (e.pointerType === 'touch') {
+            activeTouches.add(e.pointerId);
+            if (activeTouches.size >= 2 || isMultiTouch) {
+                isMultiTouch = true;
+                cancelLive();
+                return;
+            }
+        }
+        if (!e.isPrimary || e.button !== 0 || isMultiTouch) return;
         if (!enabled) {
             if (opts.onAutoEnable) {
                 opts.onAutoEnable(e);
@@ -142,21 +195,41 @@ export function initSignature(canvas, opts = {}) {
         }
         if (!enabled) return;
         rect = canvas.getBoundingClientRect();
-        canvas.setPointerCapture(e.pointerId);
+        try {
+            canvas.setPointerCapture(e.pointerId);
+            capturedPointerId = e.pointerId;
+        } catch {}
         live = { pts: [], pen: e.pointerType === 'pen' };
         addPoint(e);
         schedule();
     });
 
     canvas.addEventListener('pointermove', (e) => {
+        if (e.pointerType === 'touch' && (activeTouches.size >= 2 || isMultiTouch)) {
+            cancelLive();
+            return;
+        }
         if (!live) return;
         const samples = e.getCoalescedEvents?.();
         for (const s of samples?.length ? samples : [e]) addPoint(s);
         schedule();
     });
 
-    canvas.addEventListener('pointerup', finish);
-    canvas.addEventListener('pointercancel', finish);
+    const handlePointerEnd = (e) => {
+        if (e.pointerType === 'touch') {
+            activeTouches.delete(e.pointerId);
+            if (activeTouches.size < 2) {
+                isMultiTouch = false;
+            }
+        }
+        if (capturedPointerId === e.pointerId) {
+            capturedPointerId = null;
+        }
+        finish();
+    };
+
+    canvas.addEventListener('pointerup', handlePointerEnd);
+    canvas.addEventListener('pointercancel', handlePointerEnd);
 
     return {
         enable: () => { enabled = true; },
