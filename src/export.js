@@ -14,6 +14,17 @@ export async function exportScroll(el, { backgroundColor = '#1b1713', width = NA
     return blob;
 }
 
+export async function copyScrollToClipboard(el, opts) {
+    const blob = await exportScroll(el, opts);
+    if (!navigator.clipboard?.write) {
+        throw new Error('Clipboard API not supported');
+    }
+    await navigator.clipboard.write([
+        new ClipboardItem({ 'image/png': blob })
+    ]);
+    return blob;
+}
+
 export function downloadBlob(blob, name = 'signature.png') {
     const url = URL.createObjectURL(blob);
     const a = Object.assign(document.createElement('a'), { href: url, download: name });

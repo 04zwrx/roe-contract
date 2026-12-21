@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes" />
     <title>ROE Contract</title>
     <link rel="stylesheet" href="/src/styles/style.css" />
   </head>
@@ -13,14 +13,16 @@
         <canvas id="signature-canvas"></canvas>
       </div>
 
-      <!-- Clear / Download: stacked, bottom left -->
-      <div id="tools" class="no-export">
-        <button id="clear" class="btn" type="button" disabled>Clear</button>
-        <button id="download" class="btn" type="button" disabled>Download</button>
+      <!-- Toolbar: Undo / Copy / Clear / Download (bottom left) -->
+      <div id="tools" class="no-export" role="toolbar" aria-label="Signature tools">
+        <button id="undo" class="btn" type="button" disabled title="Undo (Ctrl+Z)">Undo</button>
+        <button id="copy" class="btn" type="button" disabled title="Copy Image">Copy</button>
+        <button id="clear" class="btn" type="button" disabled title="Clear (C / Delete)">Clear</button>
+        <button id="download" class="btn" type="button" disabled title="Download (Ctrl+S)">Download</button>
       </div>
 
       <!-- Inkwell, bottom right: quill in the well = at rest, empty well = quill picked up -->
-      <button id="ink" class="no-export" type="button" aria-label="Pick up the quill" aria-pressed="false">
+      <button id="ink" class="no-export" type="button" aria-label="Pick up the quill" aria-pressed="false" title="Pick up quill (Space / I)">
         <img class="ink-full" src="/assets/ink_withquill.png" alt="" draggable="false" />
         <img class="ink-empty" src="/assets/ink_noquill.png" alt="" draggable="false" />
       </button>

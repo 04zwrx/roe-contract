@@ -49,7 +49,7 @@ button:focus:not(:focus-visible) {
     align-items: center;
     height: 100vh;
     height: 100dvh;
-    padding: 1rem;
+    padding: max(1rem, env(safe-area-inset-top, 0px)) max(1rem, env(safe-area-inset-right, 0px)) max(1rem, env(safe-area-inset-bottom, 0px)) max(1rem, env(safe-area-inset-left, 0px));
 }
 
 /* Largest scroll that fits the viewport without page scrolling */
@@ -58,6 +58,7 @@ button:focus:not(:focus-visible) {
     width: var(--scroll-w);
     aspect-ratio: 1080 / 1798;
     background: url('/assets/scroll.png') center / 100% 100% no-repeat;
+    touch-action: pinch-zoom;
 }
 
 /* The canvas IS the writable area, so ink can't land outside the parchment */
@@ -67,48 +68,58 @@ button:focus:not(:focus-visible) {
     top: var(--write-top);
     width: var(--write-width);
     height: var(--write-height);
-    touch-action: none;
+    touch-action: pinch-zoom;
 }
 
-/* Clear / Download (bottom left, stacked) */
+/* Toolbar: Undo / Copy / Clear / Download (bottom left) */
 #tools {
     position: fixed;
-    left: 1.25rem;
-    bottom: 1.25rem;
+    left: max(1.25rem, calc(0.75rem + env(safe-area-inset-left, 0px)));
+    bottom: max(1.25rem, calc(0.75rem + env(safe-area-inset-bottom, 0px)));
     z-index: 20;
     display: flex;
     flex-direction: column;
     align-items: stretch;
-    gap: .75rem;
+    gap: .5rem;
 }
 
 .btn {
-    padding: .6rem 1.2rem;
-    font: 600 .95rem Georgia, 'Times New Roman', serif;
+    min-height: 44px;
+    min-width: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: .5rem 1rem;
+    font: 600 .92rem Georgia, 'Times New Roman', serif;
     color: #2b1d0e;
     background: #e3cda3;
     border: 2px solid #3a2a17;
     border-radius: 6px;
     cursor: pointer;
-    transition: transform .15s ease, background .15s ease;
+    transition: transform .15s ease, background .15s ease, opacity .15s ease, box-shadow .15s ease;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, .3);
 }
 .btn:hover:not(:disabled) { background: #f0dcb4; transform: translateY(-1px); }
-.btn:disabled { opacity: .4; cursor: not-allowed; }
+.btn:active:not(:disabled) { transform: translateY(0); }
+.btn:disabled { opacity: .4; cursor: not-allowed; box-shadow: none; }
 
 /* Inkwell (bottom right) */
 #ink {
     position: fixed;
-    /* Sits just right of the scroll's bottom-right corner; never closer than 1rem to the window edge */
-    right: max(1rem, calc(50vw - var(--scroll-w) / 2 - var(--ink-w) - .25rem));
-    bottom: 1rem;
+    /* Sits just right of the scroll's bottom-right corner; respects safe area insets */
+    right: max(max(1rem, calc(50vw - var(--scroll-w) / 2 - var(--ink-w) - .25rem)), calc(0.75rem + env(safe-area-inset-right, 0px)));
+    bottom: max(1rem, calc(0.5rem + env(safe-area-inset-bottom, 0px)));
     z-index: 20;
     width: var(--ink-w);
+    min-width: 44px;
+    min-height: 44px;
     padding: 0;
     border: 0;
     background: none;
     cursor: pointer;
     filter: drop-shadow(0 4px 8px rgba(0, 0, 0, .5));
-    transition: transform .15s ease;
+    transition: transform .15s ease, filter .2s ease;
 }
 #ink img { display: block; width: 100%; height: auto; pointer-events: none; user-select: none; }
 #ink:hover { transform: translateY(-10px); }
@@ -140,6 +151,27 @@ body.writing :is(*, #ink) { cursor: none; } /* :is(#ink) so the id's own pointer
 body.writing #quill-cursor.visible { display: block; }
 
 @media (max-width: 600px) {
-    :root { --ink-w: 96px; }
-    .btn { padding: .5rem .9rem; }
+    :root { --ink-w: clamp(72px, 20vw, 96px); }
+    #tools {
+        gap: .35rem;
+        left: max(.75rem, env(safe-area-inset-left, 0px));
+        bottom: max(.75rem, env(safe-area-inset-bottom, 0px));
+    }
+    .btn {
+        padding: .4rem .75rem;
+        font-size: .85rem;
+        min-height: 44px;
+    }
+}
+
+@media (max-height: 520px) {
+    #tools {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: .3rem;
+    }
+    .btn {
+        padding: .3rem .5rem;
+        font-size: .8rem;
+    }
 }

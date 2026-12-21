@@ -119,8 +119,28 @@ export function initSignature(canvas, opts = {}) {
         listeners.forEach((cb) => cb());
     };
 
+    const undo = () => {
+        if (!strokes.length) return false;
+        strokes.pop();
+        lctx.setTransform(1, 0, 0, 1, 0, 0);
+        lctx.clearRect(0, 0, layer.width, layer.height);
+        lctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+        for (const s of strokes) paint(lctx, s, true);
+        frame();
+        listeners.forEach((cb) => cb());
+        return true;
+    };
+
     canvas.addEventListener('pointerdown', (e) => {
-        if (!enabled || !e.isPrimary || e.button !== 0) return;
+        if (!e.isPrimary || e.button !== 0) return;
+        if (!enabled) {
+            if (opts.onAutoEnable) {
+                opts.onAutoEnable(e);
+            } else {
+                enabled = true;
+            }
+        }
+        if (!enabled) return;
         rect = canvas.getBoundingClientRect();
         canvas.setPointerCapture(e.pointerId);
         live = { pts: [], pen: e.pointerType === 'pen' };
@@ -148,7 +168,10 @@ export function initSignature(canvas, opts = {}) {
             lctx.clearRect(0, 0, layer.width, layer.height);
             lctx.setTransform(ratio, 0, 0, ratio, 0, 0);
             frame();
+            listeners.forEach((cb) => cb());
         },
+        undo,
+        canUndo: () => strokes.length > 0,
         isEmpty: () => strokes.length === 0 && !live,
         onChange: (cb) => listeners.add(cb),
     };

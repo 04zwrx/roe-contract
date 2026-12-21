@@ -1,21 +1,20 @@
 import { initSignature } from './signature.js';
-import { exportScroll, downloadBlob } from './export.js';
+import { exportScroll, copyScrollToClipboard, downloadBlob } from './export.js';
 
 const body = document.body;
 const scroll = document.querySelector('#scroll');
 const ink = document.querySelector('#ink');
+const undoBtn = document.querySelector('#undo');
+const copyBtn = document.querySelector('#copy');
 const clearBtn = document.querySelector('#clear');
 const downloadBtn = document.querySelector('#download');
 const quill = document.querySelector('#quill-cursor');
 
-const sig = initSignature(document.querySelector('#signature-canvas'));
-
-const syncButtons = () => {
-    const empty = sig.isEmpty();
-    clearBtn.disabled = empty;
-    downloadBtn.disabled = empty;
+const vibrate = (pattern = 10) => {
+    try {
+        navigator.vibrate?.(pattern);
+    } catch {}
 };
-sig.onChange(syncButtons);
 
 function placeQuill(e) {
     // Individual `translate` property: moves the quill without re-computing its CSS each time
@@ -27,17 +26,38 @@ function setWriting(on) {
     body.classList.toggle('writing', on);
     ink.classList.toggle('active', on);
     ink.setAttribute('aria-pressed', String(on));
+    ink.setAttribute('title', on ? 'Put down quill (Space / I / Esc)' : 'Pick up quill (Space / I)');
     on ? sig.enable() : sig.disable();
     if (!on) quill.classList.remove('visible');
 }
 
+const sig = initSignature(document.querySelector('#signature-canvas'), {
+    onAutoEnable: (e) => {
+        setWriting(true);
+        vibrate(10);
+        if (e && e.pointerType !== 'touch' && (e.clientX || e.clientY)) {
+            placeQuill(e);
+        }
+    },
+});
+
+const syncButtons = () => {
+    const empty = sig.isEmpty();
+    const canUndo = sig.canUndo();
+    undoBtn.disabled = !canUndo;
+    copyBtn.disabled = empty;
+    clearBtn.disabled = empty;
+    downloadBtn.disabled = empty;
+};
+sig.onChange(syncButtons);
+
 ink.addEventListener('click', (e) => {
     const on = !body.classList.contains('writing');
     setWriting(on);
+    vibrate(10);
     // Show the quill right where the pointer is, without waiting for the next mouse move
     if (on && e.pointerType !== 'touch' && (e.clientX || e.clientY)) placeQuill(e);
 });
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape') setWriting(false); });
 
 // Quill cursor
 document.addEventListener('pointermove', (e) => {
@@ -46,13 +66,104 @@ document.addEventListener('pointermove', (e) => {
 });
 document.documentElement.addEventListener('mouseleave', () => quill.classList.remove('visible'));
 
+undoBtn.addEventListener('click', () => {
+    if (sig.undo()) {
+        vibrate(10);
+        syncButtons();
+    }
+});
+
+copyBtn.addEventListener('click', async () => {
+    if (sig.isEmpty()) return;
+    vibrate(10);
+    const originalText = copyBtn.textContent;
+    try {
+        copyBtn.disabled = true;
+        copyBtn.textContent = 'Copying...';
+        const backgroundColor = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
+        await copyScrollToClipboard(scroll, { backgroundColor });
+        copyBtn.textContent = 'Copied!';
+        vibrate([10, 40, 10]);
+    } catch (err) {
+        console.error('Failed to copy to clipboard', err);
+        copyBtn.textContent = 'Failed';
+    } finally {
+        setTimeout(() => {
+            copyBtn.textContent = originalText;
+            syncButtons();
+        }, 1500);
+    }
+});
+
 clearBtn.addEventListener('click', () => {
     sig.clear();
+    vibrate(15);
     syncButtons();
 });
 
 downloadBtn.addEventListener('click', async () => {
     if (sig.isEmpty()) return;
+    vibrate(10);
     const backgroundColor = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
     downloadBlob(await exportScroll(scroll, { backgroundColor }));
+});
+
+// Keyboard shortcuts
+document.addEventListener('keydown', (e) => {
+    // Ignore when focused in text inputs if any exist
+    if (e.target.matches?.('input, textarea, [contenteditable="true"]')) return;
+
+    const key = e.key;
+    const isCtrlOrCmd = e.ctrlKey || e.metaKey;
+
+    if (isCtrlOrCmd && key.toLowerCase() === 'z') {
+        e.preventDefault();
+        if (sig.undo()) {
+            vibrate(10);
+            syncButtons();
+        }
+        return;
+    }
+
+    if (isCtrlOrCmd && key.toLowerCase() === 's') {
+        e.preventDefault();
+        if (!sig.isEmpty()) {
+            downloadBtn.click();
+        }
+        return;
+    }
+
+    if (isCtrlOrCmd && key.toLowerCase() === 'c') {
+        if (!sig.isEmpty() && !window.getSelection()?.toString()) {
+            e.preventDefault();
+            copyBtn.click();
+        }
+        return;
+    }
+
+    if (!isCtrlOrCmd && !e.altKey) {
+        if (key === 'Escape') {
+            setWriting(false);
+            vibrate(10);
+            return;
+        }
+
+        if (key === ' ' || key.toLowerCase() === 'i') {
+            e.preventDefault();
+            const on = !body.classList.contains('writing');
+            setWriting(on);
+            vibrate(10);
+            return;
+        }
+
+        if (key.toLowerCase() === 'c' || key === 'Delete' || key === 'Backspace') {
+            if (!sig.isEmpty()) {
+                e.preventDefault();
+                sig.clear();
+                vibrate(15);
+                syncButtons();
+            }
+            return;
+        }
+    }
 });
