@@ -13,12 +13,21 @@
         <canvas id="signature-canvas"></canvas>
       </div>
 
-      <!-- Toolbar: Undo / Copy / Clear / Download (bottom left) -->
-      <div id="tools" class="no-export" role="toolbar" aria-label="Signature tools">
-        <button id="undo" class="btn" type="button" disabled title="Undo (Ctrl+Z)">Undo</button>
-        <button id="copy" class="btn" type="button" disabled title="Copy Image">Copy</button>
-        <button id="clear" class="btn" type="button" disabled title="Clear (C / Delete)">Clear</button>
-        <button id="download" class="btn" type="button" disabled title="Download (Ctrl+S)">Download</button>
+      <!-- Tools dock (bottom left): the toolbar plus an arrow tab. Collapsing slides the toolbar off to the left; the tab stays. -->
+      <div id="tools-dock" class="no-export">
+        <!-- Toolbar: Undo / Copy / Clear / Download -->
+        <div id="tools" role="toolbar" aria-label="Signature tools">
+          <button id="undo" class="btn" type="button" disabled title="Undo (Ctrl+Z)">Undo</button>
+          <button id="copy" class="btn" type="button" disabled title="Copy Image">Copy</button>
+          <button id="clear" class="btn" type="button" disabled title="Clear (C / Delete)">Clear</button>
+          <button id="download" class="btn" type="button" disabled title="Download (Ctrl+S)">Download</button>
+        </div>
+
+        <button id="tools-toggle" type="button" aria-controls="tools" aria-expanded="true" aria-label="Hide tools" title="Hide tools">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false">
+            <path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </button>
       </div>
 
       <!-- Inkwell, bottom right: quill in the well = at rest, empty well = quill picked up -->

@@ -71,16 +71,57 @@ button:focus:not(:focus-visible) {
     touch-action: pinch-zoom;
 }
 
-/* Toolbar: Undo / Copy / Clear / Download (bottom left) */
-#tools {
+/* Tools dock (bottom left): toolbar + arrow tab. Collapsing slides everything left,
+   leaving only the arrow tab flush against the edge of the screen. */
+#tools-dock {
+    --dock-left: max(1.25rem, calc(0.75rem + env(safe-area-inset-left, 0px)));
+    --toggle-w: 30px;
     position: fixed;
-    left: max(1.25rem, calc(0.75rem + env(safe-area-inset-left, 0px)));
+    left: var(--dock-left);
     bottom: max(1.25rem, calc(0.75rem + env(safe-area-inset-bottom, 0px)));
     z-index: 20;
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    transition: transform .4s cubic-bezier(.65, 0, .35, 1);
+}
+/* -100% = the dock's own width. Move left by all of it except the tab, plus the left margin. */
+#tools-dock.collapsed {
+    transform: translateX(calc(-100% + var(--toggle-w) - var(--dock-left)));
+}
+
+/* Toolbar: Undo / Copy / Clear / Download */
+#tools {
     display: flex;
     flex-direction: column;
     align-items: stretch;
     gap: .5rem;
+}
+
+/* Arrow tab */
+#tools-toggle {
+    flex: none;
+    width: var(--toggle-w);
+    height: 64px;
+    padding: 0;
+    display: grid;
+    place-items: center;
+    color: #2b1d0e;
+    background: #e3cda3;
+    border: 2px solid #3a2a17;
+    border-radius: 6px;
+    cursor: pointer;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, .3);
+    transition: background .15s ease, border-radius .4s ease, border-width .4s ease;
+}
+#tools-toggle:hover { background: #f0dcb4; }
+#tools-toggle svg { transition: transform .4s cubic-bezier(.65, 0, .35, 1); }
+/* Collapsed: the arrow flips to point back out, and the tab sits flush against the screen edge */
+#tools-dock.collapsed #tools-toggle { border-left-width: 0; border-radius: 0 8px 8px 0; }
+#tools-dock.collapsed #tools-toggle svg { transform: rotate(180deg); }
+
+@media (prefers-reduced-motion: reduce) {
+    #tools-dock, #tools-toggle, #tools-toggle svg { transition: none; }
 }
 
 .btn {
@@ -152,11 +193,11 @@ body.writing #quill-cursor.visible { display: block; }
 
 @media (max-width: 600px) {
     :root { --ink-w: clamp(72px, 20vw, 96px); }
-    #tools {
-        gap: .35rem;
-        left: max(.75rem, env(safe-area-inset-left, 0px));
+    #tools-dock {
+        --dock-left: max(.75rem, env(safe-area-inset-left, 0px));
         bottom: max(.75rem, env(safe-area-inset-bottom, 0px));
     }
+    #tools { gap: .35rem; }
     .btn {
         padding: .4rem .75rem;
         font-size: .85rem;

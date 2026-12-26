@@ -9,6 +9,9 @@ const copyBtn = document.querySelector('#copy');
 const clearBtn = document.querySelector('#clear');
 const downloadBtn = document.querySelector('#download');
 const quill = document.querySelector('#quill-cursor');
+const toolsDock = document.querySelector('#tools-dock');
+const toolsPanel = document.querySelector('#tools');
+const toolsToggle = document.querySelector('#tools-toggle');
 
 const vibrate = (pattern = 10) => {
     try {
@@ -57,6 +60,20 @@ ink.addEventListener('click', (e) => {
     vibrate(10);
     // Show the quill right where the pointer is, without waiting for the next mouse move
     if (on && e.pointerType !== 'touch' && (e.clientX || e.clientY)) placeQuill(e);
+});
+
+// Show / hide the tools: slides the toolbar off to the left (see #tools-dock in the CSS)
+function setToolsOpen(open) {
+    toolsDock.classList.toggle('collapsed', !open);
+    toolsPanel.inert = !open; // hidden buttons can't be tabbed to while off-screen
+    const label = open ? 'Hide tools' : 'Show tools';
+    toolsToggle.setAttribute('aria-expanded', String(open));
+    toolsToggle.setAttribute('aria-label', label);
+    toolsToggle.setAttribute('title', label);
+}
+toolsToggle.addEventListener('click', () => {
+    setToolsOpen(toolsDock.classList.contains('collapsed'));
+    vibrate(10);
 });
 
 // Quill cursor
